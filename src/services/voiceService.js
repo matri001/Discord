@@ -18,16 +18,27 @@ const sessions = new Map();
 
 function stop(guildId) {
     const session = sessions.get(guildId);
-    if (!session) return false;
+    if (!session) 
+        return false;
     sessions.delete(guildId);
     clearTimeout(session.timer);
-    for (const stream of session.streams) stream.destroy();
-    for (const child of session.children) child.kill();
+
+    for (const stream of session.streams) 
+        stream.destroy();
+
+    for (const child of session.children) 
+        child.kill();
+
     session.outputQueue?.close();
+
     session.output?.destroy();
+
     session.player.stop(true);
+
     session.agent.disconnect();
+
     session.connection.destroy();
+
     return true;
 }
 
@@ -58,23 +69,28 @@ async function start(channel, userId) {
             console.log(`[Voice player] ${oldState.status} -> ${newState.status}`);
         }
     });
+
     session.player.on("error", (error) => {
         console.error("[Voice player]", error);
         stop(guildId);
     });
+
     session.agent.on("connectionError", (error) => {
         console.error("[ElevenLabs]", error);
         stop(guildId);
     });
+
     session.agent.on("disconnected", () => stop(guildId));
     connection.on("error", (error) => {
         console.error("[Voice connection]", error);
         stop(guildId);
     });
+
     connection.on(VoiceConnectionStatus.Disconnected, () => {
         console.log("[Voice] Discord connection disconnected");
         stop(guildId);
     });
+
     try {
         await entersState(connection, VoiceConnectionStatus.Ready, 30_000);
         if (!sessions.has(guildId)) throw new Error("Phiên voice đã kết thúc.");
@@ -84,14 +100,17 @@ async function start(channel, userId) {
                 () => reject(new Error("ElevenLabs metadata timeout")),
                 15_000,
             );
+
             session.agent.once("metadata", (value) => {
                 clearTimeout(timeout);
                 resolve(value);
             });
+
             session.agent.once("connectionError", (error) => {
                 clearTimeout(timeout);
                 reject(error);
             });
+
             session.agent.once("disconnected", () => {
                 clearTimeout(timeout);
                 reject(new Error("ElevenLabs disconnected"));
@@ -100,11 +119,15 @@ async function start(channel, userId) {
         // Attach rejection handling before starting the asynchronous connection.
         const connecting = session.agent.connect();
         const [formats] = await Promise.all([metadata, connecting]);
-        if (!sessions.has(guildId)) throw new Error("Phiên voice đã kết thúc.");
+
+        if (!sessions.has(guildId)) 
+            throw new Error("Phiên voice đã kết thúc.");
+
         const inputRate = /^pcm_(\d+)$/.exec(formats.user_input_audio_format || "");
         const outputRate = /^pcm_(\d+)$/.exec(
             formats.agent_output_audio_format || "",
         );
+
         if (!inputRate || !outputRate)
             throw new Error("Unsupported ElevenLabs audio format");
 
@@ -132,20 +155,25 @@ async function start(channel, userId) {
             session.output = output;
             session.outputQueue = new AudioOutputQueue(output);
             session.children.add(converter);
+
             converter.once("close", () => session.children.delete(converter));
 
             converter.on("error", (error) => {
                 console.error("[Audio output]", error);
                 stop(guildId);
             });
+
             output.pipe(converter.stdin);
+
             converter.stdin.on("error", () => { });
             session.player.play(
                 createAudioResource(converter.stdout, { inputType: StreamType.Raw }),
             );
         }
+
         session.agent.on("audio", (audio) => {
-            if (!session.output || session.output.destroyed) beginOutput();
+            if (!session.output || session.output.destroyed) 
+                beginOutput();
             if (!session.outputQueue.write(audio)) {
                 console.error("[Voice] Audio queue limit exceeded");
                 stop(guildId);

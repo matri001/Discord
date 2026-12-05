@@ -5,7 +5,9 @@ module.exports = {
     data: new SlashCommandBuilder().setName('join').setDescription('Bắt đầu trò chuyện voice với Giang'),
     async execute(interaction) {
         const channel = interaction.member?.voice?.channel;
-        if (!channel || !interaction.guild) return interaction.reply({ content: 'Bạn cần vào một voice channel trước.', ephemeral: true });
+        if (!channel || !interaction.guild) {
+            return interaction.reply({ content: 'Bạn cần vào một voice channel trước.', ephemeral: true });
+        }
         const permissions = channel.permissionsFor(interaction.guild.members.me);
         if (!permissions?.has([PermissionFlagsBits.Connect, PermissionFlagsBits.Speak])) {
             return interaction.reply({ content: 'Bot cần quyền Connect và Speak trong voice channel.', ephemeral: true });

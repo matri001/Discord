@@ -1,8 +1,8 @@
 
 require('dotenv').config();
 
-const sequelize = require('./config/database');
-const guildConfigService = require('./services/guildConfigService');
+const sequelize = require('../src/config/database');
+const guildConfigService = require('../src/services/guildConfigService');
 
 async function test() {
     try {

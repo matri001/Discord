@@ -7,7 +7,7 @@ const {
     GuildConfig,
     User,
     GuildMember
-} = require('./models');
+} = require('../src/models');
 
 async function testDatabase() {
     try {
