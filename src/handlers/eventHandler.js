@@ -12,14 +12,12 @@ module.exports = function loadEvents(client) {
         const filePath = path.join(eventsPath, file);
         const event = require(filePath);
 
+        const listener = (...args) => event.execute(...args);
+        // Sự kiện có once chỉ chạy một lần; các sự kiện khác tiếp tục lắng nghe.
         if (event.once) {
-            client.once(event.name, (...args) =>
-                event.execute(...args)
-            );
+            client.once(event.name, listener);
         } else {
-            client.on(event.name, (...args) =>
-                event.execute(...args)
-            );
+            client.on(event.name, listener);
         }
         console.log(`Loaded event: ${event.name}`);
     }

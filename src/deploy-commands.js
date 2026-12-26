@@ -2,31 +2,11 @@
 require('dotenv').config();
 
 const { REST, Routes } = require('discord.js');
-const fs = require('node:fs');
-const path = require('node:path');
+const commandModules = require('./utils/commandModules');
 
+// Chuyển mô tả command thành JSON để Discord hiển thị lệnh và các tùy chọn.
 const commands = [];
-const commandsPath = path.join(__dirname, 'commands');
-
-const commandFiles = fs.readdirSync(commandsPath)
-    .filter(file => file.endsWith('.js'));
-
-
-for (const file of commandFiles) {
-    const filePath = path.join(commandsPath, file);
-    const command = require(filePath);
-
-    // Kiểm tra command có data hay không
-    if (!command.data) {
-        console.error(`Invalid command file: ${file}`);
-        continue;
-    }
-
-    if (typeof command.data.toJSON !== 'function') {
-        console.error(`Invalid SlashCommandBuilder: ${file}`);
-        continue;
-    }
-
+for (const { command } of commandModules()) {
     commands.push(command.data.toJSON());
 
     console.log(`Loaded command: ${command.data.name}`);
@@ -40,6 +20,7 @@ async function deployCommands() {
     try {
         console.log('Registering slash commands...');
 
+        // Cập nhật danh sách command toàn ứng dụng, áp dụng cho các server có bot.
         await rest.put(
             Routes.applicationCommands(process.env.CLIENT_ID),
             { body: commands }

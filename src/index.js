@@ -1,4 +1,4 @@
-
+// Nạp .env trước các service vì chúng đọc cấu hình khi được require.
 require('dotenv').config();
 
 const {
@@ -17,15 +17,13 @@ const client = new Client({
     ]
 });
 
-// Collection lưu các command
+// Lưu command theo tên để interactionCreate tìm và gọi khi người dùng gửi lệnh.
 client.commands = new Collection();
 
-// Load commands và events
-
+// Đăng ký command và các sự kiện trước khi bot kết nối Discord.
 loadCommands(client);
 
 loadEvents(client);
 
-
-// Login Discord
+// Bắt đầu kết nối bot bằng token trong .env.
 client.login(process.env.DISCORD_TOKEN);

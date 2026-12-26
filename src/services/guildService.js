@@ -7,19 +7,10 @@ const {
     GuildMember
 } = require('../models');
 
-// Kiểm tra server đã tồn tại chưa, nếu chưa thì tạo mới
 async function ensureGuild(guild) {
+    // Gộp các thao tác vào một transaction: nếu có lỗi thì hoàn tác cả lượt lưu.
     return sequelize.transaction(async (transaction) => {
-        const [guildRecord] = await Guild.findOrCreate({
-            where: {
-                discordGuildId: guild.id
-            },
-            defaults: {
-                discordGuildId: guild.id,
-                name: guild.name
-            },
-            transaction
-        });
+        const guildRecord = await findOrCreateGuild(guild, transaction);
 
         // Cập nhật tên server nếu có thay đổi
         if (guildRecord.name !== guild.name) {
@@ -29,18 +20,7 @@ async function ensureGuild(guild) {
             );
         }
 
-        // Tạo cấu hình mặc định cho server
-        const [config] = await GuildConfig.findOrCreate({
-            where: {
-                guildId: guildRecord.id
-            },
-            defaults: {
-                guildId: guildRecord.id,
-                language: 'vi',
-                aiEnabled: true
-            },
-            transaction
-        });
+        const config = await findOrCreateConfig(guildRecord.id, transaction);
 
         return {
             guild: guildRecord,
@@ -49,49 +29,12 @@ async function ensureGuild(guild) {
     });
 }
 
-// Đảm bảo server và thành viên đã được lưu
 async function ensureGuildMember(guild, discordUser, joinedAt = null) {
+    // Tạo dữ liệu còn thiếu, đồng bộ hồ sơ user rồi lưu quan hệ user–server.
     return sequelize.transaction(async (transaction) => {
-        const [guildRecord] = await Guild.findOrCreate({
-            where: {
-                discordGuildId: guild.id
-            },
-            defaults: {
-                discordGuildId: guild.id,
-                name: guild.name
-            },
-            transaction
-        });
-
-        await GuildConfig.findOrCreate({
-            where: {
-                guildId: guildRecord.id
-            },
-            defaults: {
-                guildId: guildRecord.id,
-                language: 'vi',
-                aiEnabled: true
-            },
-            transaction
-        });
-
-        const [userRecord] = await User.findOrCreate({
-            where: {
-                discordUserId: discordUser.id
-            },
-            defaults: {
-                discordUserId: discordUser.id,
-                username: discordUser.username,
-                globalName: discordUser.globalName
-            },
-            transaction
-        });
-
-        // Đồng bộ tên người dùng mới nhất
-        await userRecord.update({
-            username: discordUser.username,
-            globalName: discordUser.globalName
-        }, { transaction });
+        const guildRecord = await findOrCreateGuild(guild, transaction);
+        await findOrCreateConfig(guildRecord.id, transaction);
+        const userRecord = await syncUser(discordUser, transaction);
 
         // Lưu quan hệ thành viên - server
         await GuildMember.findOrCreate({
@@ -112,6 +55,39 @@ async function ensureGuildMember(guild, discordUser, joinedAt = null) {
             user: userRecord
         };
     });
+}
+
+async function findOrCreateGuild(guild, transaction) {
+    const [record] = await Guild.findOrCreate({
+        where: { discordGuildId: guild.id },
+        defaults: { discordGuildId: guild.id, name: guild.name },
+        transaction
+    });
+    return record;
+}
+
+async function findOrCreateConfig(guildId, transaction) {
+    const [config] = await GuildConfig.findOrCreate({
+        where: { guildId },
+        defaults: { guildId, language: 'vi', aiEnabled: true },
+        transaction
+    });
+    return config;
+}
+
+async function syncUser(discordUser, transaction) {
+    // User có thể đổi tên trên Discord, nên cập nhật hồ sơ kể cả khi đã tồn tại.
+    const profile = {
+        username: discordUser.username,
+        globalName: discordUser.globalName
+    };
+    const [user] = await User.findOrCreate({
+        where: { discordUserId: discordUser.id },
+        defaults: { discordUserId: discordUser.id, ...profile },
+        transaction
+    });
+    await user.update(profile, { transaction });
+    return user;
 }
 
 module.exports = {

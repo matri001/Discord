@@ -1,4 +1,5 @@
-// write(false) still accepts the chunk; wait for drain before writing more.
+// stream.write() trả false vẫn có nghĩa là đã nhận chunk hiện tại.
+// Tạm xếp các chunk tiếp theo vào hàng đợi, chờ drain rồi mới ghi tiếp để giữ đúng thứ tự.
 class AudioOutputQueue {
     constructor(stream, maxBytes = 4 * 1024 * 1024) {
         this.stream = stream;

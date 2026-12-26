@@ -12,10 +12,7 @@ module.exports = {
         .setType(ApplicationCommandType.Message),
 
     async execute(interaction) {
-        // Lấy tin nhắn mà người dùng vừa chọn
-        const targetMessage = interaction.targetMessage;
-
-        const text = targetMessage.content;
+        const text = interaction.targetMessage.content;
 
         if (!text || !text.trim()) {
             return interaction.reply({
@@ -24,7 +21,7 @@ module.exports = {
             });
         }
 
-        // Báo Discord rằng bot đang xử lý
+        // Bản dịch chỉ hiển thị cho người gọi lệnh; defer giúp chờ AI xử lý.
         await interaction.deferReply({
             ephemeral: true
         });

@@ -6,8 +6,8 @@ const DEFAULT_CONFIG = {
     aiEnabled: true
 };
 
-// Lấy cấu hình của server
 async function getConfig(discordGuildId) {
+    // ID server trên Discord khác khóa chính guild.id trong database.
     const guild = await Guild.findOne({
         where: { discordGuildId }
     });
@@ -16,6 +16,7 @@ async function getConfig(discordGuildId) {
         throw new Error(`Guild not found: ${discordGuildId}`);
     }
 
+    // Server đã có nhưng chưa có cấu hình thì bổ sung các giá trị mặc định.
     const [config] = await GuildConfig.findOrCreate({
         where: { guildId: guild.id },
         defaults: {
@@ -27,24 +28,9 @@ async function getConfig(discordGuildId) {
     return config;
 }
 
-// Cập nhật cấu hình server
 async function updateConfig(discordGuildId, data) {
-    const guild = await Guild.findOne({
-        where: { discordGuildId }
-    });
-
-    if (!guild) {
-        throw new Error(`Guild not found: ${discordGuildId}`);
-    }
-
-    const [config] = await GuildConfig.findOrCreate({
-        where: { guildId: guild.id },
-        defaults: {
-            guildId: guild.id,
-            ...DEFAULT_CONFIG
-        }
-    });
-
+    const config = await getConfig(discordGuildId);
+    // Chỉ cho sửa các trường cấu hình này, tránh ghi nhầm guildId hoặc trường khác.
     const allowedFields = ['language', 'aiEnabled'];
     const updates = {};
 
@@ -59,7 +45,6 @@ async function updateConfig(discordGuildId, data) {
     return config;
 }
 
-// Kiểm tra AI có được bật không
 async function isAIEnabled(discordGuildId) {
     const config = await getConfig(discordGuildId);
     return config.aiEnabled;

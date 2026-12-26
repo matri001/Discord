@@ -18,7 +18,7 @@ module.exports = {
     async execute(interaction) {
         const question = interaction.options.getString('question');
 
-        // Báo Discord rằng bot đang xử lý
+        // Báo Discord rằng bot đang xử lý; khi AI trả lời sẽ cập nhật bằng editReply.
         await interaction.deferReply();
 
         try {
@@ -66,8 +66,7 @@ module.exports = {
         } catch (error) {
             console.error('Ask command error:', error);
 
-            if (error.name === 'TimeoutError') 
-            {
+            if (error.name === 'TimeoutError') {
                 await interaction.editReply('AI đang xử lý quá lâu. Bạn vui lòng thử lại sau nhé!');
                 return;
             }
