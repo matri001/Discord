@@ -18,6 +18,12 @@ module.exports = {
         }
 
         try {
+            if (command.deferOptions) {
+                if (!interaction.guild) {
+                    return await interaction.reply({ content: 'Hãy dùng lệnh này trong server Discord.', ephemeral: true });
+                }
+                await interaction.deferReply(command.deferOptions);
+            }
             // Lưu server và thành viên trước khi chạy lệnh; tin nhắn riêng bỏ qua bước lưu.
             await syncGuildMember(interaction);
             await command.execute(interaction, client);
@@ -25,7 +31,11 @@ module.exports = {
         } catch (error) {
             console.error('Interaction error:', error);
 
-            await replyWithError(interaction);
+            try {
+                await replyWithError(interaction);
+            } catch (replyError) {
+                console.error('Interaction reply failed:', replyError.name);
+            }
         }
     }
 };
@@ -45,7 +55,7 @@ async function replyWithError(interaction) {
         content: 'Đã xảy ra lỗi khi thực hiện lệnh.',
         ephemeral: true
     };
-    // Discord chỉ cho phản hồi ban đầu một lần; sau defer/reply phải dùng followUp.
+    if (interaction.deferred && !interaction.replied) return interaction.editReply(reply.content);
     if (interaction.deferred || interaction.replied) {
         await interaction.followUp(reply);
     } else {

@@ -79,6 +79,7 @@ function interactionFixture({ guild = true, commandError, syncError } = {}) {
         guild: guild ? { id: 'guild' } : null,
         user: { id: 'user' },
         async reply(payload) { calls.push(['reply', payload]); },
+        async editReply(content) { calls.push(['editReply', { content }]); },
         async followUp(payload) { calls.push(['followUp', payload]); }
     };
     return { event, interaction, calls };
@@ -112,8 +113,8 @@ for (const state of ['unanswered', 'deferred', 'replied']) {
         if (state !== 'unanswered') interaction[state] = true;
         await event.execute(interaction);
         const [method, payload] = calls.at(-1);
-        assert.equal(method, state === 'unanswered' ? 'reply' : 'followUp');
-        assert.equal(payload.ephemeral, true);
+        assert.equal(method, { unanswered: 'reply', deferred: 'editReply', replied: 'followUp' }[state]);
+        if (state !== 'deferred') assert.equal(payload.ephemeral, true);
         assert.equal(payload.content, 'Đã xảy ra lỗi khi thực hiện lệnh.');
     });
 }
