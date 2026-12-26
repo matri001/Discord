@@ -3,22 +3,23 @@ const configs = require('./guildConfigService');
 
 const languages = ['Vietnamese', 'English', 'Japanese', 'Korean', 'Chinese', 'French', 'German'];
 
-async function generate(guildId, text, instruction) {
+async function generate(guildId, text, instruction, history = []) {
     if (!guildId) throw new Error('GUILD_REQUIRED');
     const config = await configs.getConfig(guildId);
     if (config.aiEnabled !== true) throw new Error('AI_DISABLED');
 
     return cloudflare.chat([
         { role: 'system', content: instruction(config) },
+        ...history,
         { role: 'user', content: text }
     ]);
 }
 
-function ask(guildId, question) {
+function ask(guildId, question, history = []) {
     return generate(guildId, question, config => {
         const language = config.language === 'en' ? 'English' : 'Vietnamese';
         return `You are CommunityMate AI, a helpful Discord community assistant. Answer clearly and concisely in ${language}. Give only the final answer.`;
-    });
+    }, history);
 }
 
 async function translate(guildId, text, target) {

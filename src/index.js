@@ -26,4 +26,9 @@ loadCommands(client);
 loadEvents(client);
 
 // Bắt đầu kết nối bot bằng token trong .env.
-client.login(process.env.DISCORD_TOKEN);
+require('./services/conversationService').initialize()
+    .then(() => client.login(process.env.DISCORD_TOKEN))
+    .catch(error => {
+        console.error('Bot startup failed:', error.name, error.original?.code);
+        process.exitCode = 1;
+    });

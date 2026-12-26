@@ -29,7 +29,7 @@ module.exports = {
             await command.execute(interaction, client);
 
         } catch (error) {
-            console.error('Interaction error:', error);
+            console.error('Interaction error:', error.name, error.original?.code);
 
             try {
                 await replyWithError(interaction);

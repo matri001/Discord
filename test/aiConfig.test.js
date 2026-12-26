@@ -32,7 +32,8 @@ function fixture(answer = 'ok') {
     const commands = new Map();
     for (const name of ['ask', 'translate', 'translateMessage', 'config']) {
         const command = load('commands/' + name + '.js', {
-            'discord.js': discord, '../services/aiService': ai, '../services/guildConfigService': service
+            'discord.js': discord, '../services/aiService': ai,
+            '../services/conversationService': { ask: (interaction, question, generate) => generate([]) }, '../services/guildConfigService': service
         });
         commands.set(command.data.name, command);
     }
