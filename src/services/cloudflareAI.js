@@ -1,10 +1,11 @@
 
+const { maxOutputTokens } = require('../config/aiLimits');
 const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
 const API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
 const MODEL = process.env.CLOUDFLARE_CHAT_MODEL;
 const AI_TIMEOUT_MS = 70_000;
 
-async function chat(messages) {
+async function chat(messages, { beforeRequest, onUsage } = {}) {
     // Kiểm tra cấu hình trước khi gửi yêu cầu để báo lỗi thiếu .env rõ ràng.
     if (!ACCOUNT_ID || !API_TOKEN || !MODEL) {
         throw new Error('Missing Cloudflare AI configuration');
@@ -12,40 +13,58 @@ async function chat(messages) {
 
     const url = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/ai/run/${MODEL}`;
 
-    const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${API_TOKEN}`,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            messages,
-            max_tokens: 2048,
-            // Yêu cầu model trả lời trực tiếp, tắt phần suy luận nếu model hỗ trợ.
-            chat_template_kwargs: {
-                enable_thinking: false
+    // Chỉ ghi thống kê khi đã qua kiểm tra cấu hình và được cấp lượt gọi.
+    const reservation = await beforeRequest?.(MODEL);
+    const measurement = { model: MODEL, succeeded: false, usage: null, startedAt: reservation?.startedAt ?? Date.now() };
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${API_TOKEN}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                messages,
+                max_tokens: maxOutputTokens,
+                // Yêu cầu model trả lời trực tiếp, tắt phần suy luận nếu model hỗ trợ.
+                chat_template_kwargs: {
+                    enable_thinking: false
+                }
+            }),
+
+            // Hủy yêu cầu sau 70 giây để command không chờ vô hạn.
+            signal: AbortSignal.timeout(AI_TIMEOUT_MS)
+
+        });
+
+        if (response.status === 429) throw new Error('CLOUDFLARE_LIMIT');
+        const result = await response.json();
+        measurement.usage = result.result?.usage ?? null;
+
+        console.log('[Cloudflare] HTTP Status:', response.status);
+
+        // Kiểm tra cả mã HTTP và cờ success vì API có thể báo lỗi trong nội dung JSON.
+        if (!response.ok || !result.success) {
+            console.error('[Cloudflare] API errors:', result.errors);
+
+            throw new Error(
+                `Cloudflare API failed: HTTP ${response.status}`
+            );
+        }
+
+        const answer = extractAnswer(result);
+        measurement.succeeded = true;
+        return answer;
+    } finally {
+        // Lỗi ghi thống kê không được làm mất câu trả lời hoặc che lỗi gốc của API.
+        if (onUsage) {
+            try {
+                await onUsage(measurement, reservation);
+            } catch (error) {
+                console.error('AI usage tracking failed:', error.name, error.original?.code);
             }
-        }),
-        
-        // Hủy yêu cầu sau 70 giây để command không chờ vô hạn.
-        signal: AbortSignal.timeout(AI_TIMEOUT_MS)
-        
-    });
-
-    const result = await response.json();
-
-    console.log('[Cloudflare] HTTP Status:', response.status);
-
-    // Kiểm tra cả mã HTTP và cờ success vì API có thể báo lỗi trong nội dung JSON.
-    if (!response.ok || !result.success) {
-        console.error('[Cloudflare] API errors:', result.errors);
-
-        throw new Error(
-            `Cloudflare API failed: HTTP ${response.status}`
-        );
+        }
     }
-
-    return extractAnswer(result);
 }
 
 function extractAnswer(result) {

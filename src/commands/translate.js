@@ -28,7 +28,8 @@ module.exports = {
         return aiReply(interaction, () => ai.translate(
             interaction.guildId,
             interaction.options.getString('text', true),
-            interaction.options.getString('language', true)
+            interaction.options.getString('language', true),
+            { userId: interaction.user.id }
         ));
     }
 };

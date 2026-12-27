@@ -16,6 +16,8 @@ module.exports = {
     async execute(interaction) {
         const text = interaction.targetMessage.content;
         if (!text?.trim()) return interaction.editReply('Tin nhắn này không có văn bản để dịch.');
-        return aiReply(interaction, () => ai.translate(interaction.guildId, text, 'Vietnamese'), '**Bản dịch tiếng Việt:**\n');
+        return aiReply(interaction, () => ai.translate(interaction.guildId, text, 'Vietnamese', {
+            userId: interaction.user.id, command: 'translateMessage'
+        }), '**Bản dịch tiếng Việt:**\n');
     }
 };

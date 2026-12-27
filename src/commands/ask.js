@@ -19,7 +19,7 @@ module.exports = {
     async execute(interaction) {
         const question = interaction.options.getString('question', true);
         return aiReply(interaction, () => memory.ask(interaction, question,
-            history => ai.ask(interaction.guildId, question, history)
+            history => ai.ask(interaction.guildId, question, history, { userId: interaction.user.id })
         ));
     }
 };

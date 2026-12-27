@@ -25,8 +25,12 @@ loadCommands(client);
 
 loadEvents(client);
 
-// Bắt đầu kết nối bot bằng token trong .env.
-require('./services/conversationService').initialize()
+// Hạn mức cần đọc số lượt đã ghi trong bảng thống kê khi nâng cấp giữa ngày.
+Promise.all([
+    require('./services/conversationService').initialize(),
+    require('./services/usageService').initialize()
+        .then(() => require('./services/quotaService').initialize())
+])
     .then(() => client.login(process.env.DISCORD_TOKEN))
     .catch(error => {
         console.error('Bot startup failed:', error.name, error.original?.code);
